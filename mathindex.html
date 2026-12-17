@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小鎮書店 — 加減乘除數學小測驗</title>
+  <style>
+    /* 整體版面置中，營造溫暖書店氛圍 */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #2d3a32, #1b2420);
+      color: #f7f3e9; padding: 20px;
+    }
+    .card {
+      width: 100%; max-width: 480px;
+      background: #fdf8ee; color: #2b2118;
+      border-radius: 20px; padding: 28px 24px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+      border: 4px solid #c98a4b;
+    }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: #f3e2c7; color: #7a4919; font-size: 13px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .sub { font-size: 14px; color: #6b5847; margin-bottom: 20px; }
+    .question-box {
+      background: #fff; border: 2px solid #e6d5b8; border-radius: 14px;
+      padding: 24px 16px; text-align: center; margin-bottom: 18px;
+    }
+    .q-text { font-size: 36px; font-weight: 900; letter-spacing: 2px; color: #1f2937; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .opt-btn {
+      padding: 14px; font-size: 20px; font-weight: 800;
+      border: 2px solid #d4b483; border-radius: 12px;
+      background: #fffaf0; color: #2b2118; cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .opt-btn:hover { background: #ffe8b8; transform: translateY(-2px); }
+    .feedback { min-height: 28px; margin-top: 16px; font-size: 16px; font-weight: 700; text-align: center; }
+    .ok { color: #15803d; }
+    .no { color: #b91c1c; }
+    .footer-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 18px; font-size: 14px; color: #5c4938;
+    }
+    .next-btn {
+      padding: 10px 18px; border: none; border-radius: 10px;
+      background: #2e7d5b; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">📚 小鎮書店・算術角</span>
+    <h1>加減乘除數學題</h1>
+    <p class="sub">在書店裡挑一本算術書，練習加減乘除吧！</p>
+
+    <div class="question-box">
+      <div class="q-text" id="q-text">載入中...</div>
+    </div>
+
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <div class="footer-bar">
+      <span id="stats">答對：0 題</span>
+      <button class="next-btn" id="next-btn" type="button">下一題</button>
+    </div>
+  </div>
+
+  <script>
+    // 題庫涵蓋加法（+）、減法（-）、乘法（×）、除法（÷，保證整除）
+    const operators = ['+', '-', '×', '÷'];
+    let correctCount = 0;
+    let currentAnswer = 0;
+    let answered = false;
+
+    const qTextEl = document.getElementById('q-text');
+    const optionsEl = document.getElementById('options');
+    const feedbackEl = document.getElementById('feedback');
+    const statsEl = document.getElementById('stats');
+    const nextBtn = document.getElementById('next-btn');
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 產生一題簡單的加減乘除與 4 個選項
+    function generateQuestion() {
+      answered = false;
+      feedbackEl.textContent = '';
+      feedbackEl.className = 'feedback';
+
+      const op = operators[randInt(0, operators.length - 1)];
+      let a = 0, b = 0, ans = 0;
+
+      if (op === '+') {
+        a = randInt(5, 45);
+        b = randInt(5, 45);
+        ans = a + b;
+      } else if (op === '-') {
+        a = randInt(20, 60);
+        b = randInt(1, a - 1);
+        ans = a - b;
+      } else if (op === '×') {
+        a = randInt(2, 9);
+        b = randInt(2, 9);
+        ans = a * b;
+      } else {
+        // 除法先決定商與除數，再算被除數，確保結果為整數
+        b = randInt(2, 9);
+        ans = randInt(2, 9);
+        a = b * ans;
+      }
+
+      currentAnswer = ans;
+      qTextEl.textContent = `${a} ${op} ${b} = ?`;
+
+      // 建立不重複的 4 個選項
+      const choiceSet = new Set([ans]);
+      while (choiceSet.size < 4) {
+        const delta = randInt(-8, 8);
+        const candidate = ans + delta;
+        if (candidate >= 0 && candidate !== ans) {
+          choiceSet.add(candidate);
+        }
+      }
+
+      const choices = Array.from(choiceSet).sort(() => Math.random() - 0.5);
+      optionsEl.innerHTML = '';
+      choices.forEach((val) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn';
+        btn.textContent = val;
+        btn.addEventListener('click', () => checkAnswer(val));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(val) {
+      if (answered) return;
+      answered = true;
+      if (val === currentAnswer) {
+        correctCount += 1;
+        statsEl.textContent = `答對：${correctCount} 題`;
+        feedbackEl.textContent = '答對了！真棒！';
+        feedbackEl.className = 'feedback ok';
+      } else {
+        feedbackEl.textContent = `再試試看，正確答案是 ${currentAnswer}`;
+        feedbackEl.className = 'feedback no';
+      }
+    }
+
+    nextBtn.addEventListener('click', generateQuestion);
+    generateQuestion();
+  </script>
+</body>
+</html>
